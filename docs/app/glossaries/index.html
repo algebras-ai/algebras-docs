@@ -154,8 +154,8 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="approving-terms">Approving Terms</h2><a class="sl-anchor-link" href="#approving-terms"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Approving Terms”</span></a></div>
 <p>Only <strong>approved</strong> terms are used in translation. Each term has a review status:</p>
 <ul>
-<li><strong>Approved</strong>: used in translation. Terms you add on the glossary page or import from a CSV in the platform are approved right away.</li>
-<li><strong>Candidate</strong>: proposed, not used yet. Terms created through the <a href="/api/glossaries/glossary-terms/">API</a>, the <a href="/cli/commands/#glossary-push">CLI</a> without <code dir="auto">--approve</code>, or the translation agent start as candidates.</li>
+<li><strong>Approved</strong>: used in translation. Terms you add on the glossary page, import from a CSV in the platform, or push with the <a href="/cli/commands/#glossary-push">CLI</a> are approved right away.</li>
+<li><strong>Candidate</strong>: proposed, not used yet. Terms created through the <a href="/api/glossaries/glossary-terms/">API</a>, pushed with the CLI’s <code dir="auto">--no-approve</code>, or added by the translation agent start as candidates.</li>
 <li><strong>Not a term</strong>: rejected, never used.</li>
 </ul>
 <p>Review candidates on the glossary page and approve or reject each one. From the CLI, <code dir="auto">algebras glossary approve &lt;glossary-id&gt; --all</code> approves every candidate.</p>
