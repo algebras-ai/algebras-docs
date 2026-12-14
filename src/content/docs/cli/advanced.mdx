@@ -80,23 +80,23 @@ Algebras CLI supports glossary management for consistent terminology across tran
 Glossaries can be created through the platform, or uploaded directly from a CSV, TSV, or XLSX file using `algebras glossary push`:
 
 ```bash
-algebras glossary push terms.csv --name "Product Glossary" --approve
+algebras glossary push terms.csv --name "Product Glossary"
 ```
 
 This creates a new glossary and uploads the terms in batches (100 per batch by default, adjustable with `--batch-size`). The command prints the new glossary's ID, which you'll use with `--glossary-id`. Other options:
 
 - `--glossary-id <id>` - Add the terms to an existing glossary instead (rows it already has are skipped)
-- `--approve` / `--no-approve` - Approve the terms after upload, or keep them as candidates
+- `--no-approve` - Keep the terms as candidates to review first (by default they are approved)
 - `--rows-ids <ids>` - Upload only specific rows (comma-separated row numbers or record IDs)
 - `--max-length <number>` - Skip terms longer than this (default: 255)
 - `--debug` - Log outgoing requests before sending
 
 ### Approving Terms
 
-Translation uses only **approved** glossary terms. Uploaded terms start as **candidates**, so a glossary of candidates has no effect on translation. Approve terms you have reviewed:
+Translation uses only **approved** glossary terms; **candidates** have no effect on translation. `glossary push` approves the file's terms. Terms pushed with `--no-approve`, created through the API or by the translation agent are candidates; approve the ones you have reviewed:
 
-- `algebras glossary push <file> ... --approve`: approve the file's terms right after upload
 - `algebras glossary approve <glossary-id> --all`: approve every candidate of a glossary
+- `algebras glossary approve <glossary-id> --term-id <id>`: approve specific terms
 - On the glossary page in the [platform](/app/glossaries/)
 
 Check where a glossary stands with `algebras glossary status <glossary-id>`. `algebras translate` also warns when its glossary has no approved terms.

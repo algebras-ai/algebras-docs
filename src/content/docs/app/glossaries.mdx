@@ -71,8 +71,8 @@ To extract terms through the API, see [Terms Extraction](/api/glossaries/terms-e
 
 Only **approved** terms are used in translation. Each term has a review status:
 
-- **Approved**: used in translation. Terms you add on the glossary page or import from a CSV in the platform are approved right away.
-- **Candidate**: proposed, not used yet. Terms created through the [API](/api/glossaries/glossary-terms/), the [CLI](/cli/commands/#glossary-push) without `--approve`, or the translation agent start as candidates.
+- **Approved**: used in translation. Terms you add on the glossary page, import from a CSV in the platform, or push with the [CLI](/cli/commands/#glossary-push) are approved right away.
+- **Candidate**: proposed, not used yet. Terms created through the [API](/api/glossaries/glossary-terms/), pushed with the CLI's `--no-approve`, or added by the translation agent start as candidates.
 - **Not a term**: rejected, never used.
 
 Review candidates on the glossary page and approve or reject each one. From the CLI, `algebras glossary approve <glossary-id> --all` approves every candidate.

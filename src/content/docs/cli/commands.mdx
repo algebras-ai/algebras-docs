@@ -326,8 +326,8 @@ algebras configure --normalize-strings true
 
 Upload glossary terms from a CSV, TSV, or XLSX file into a new glossary (`--name`) or an existing one (`--glossary-id`).
 
-:::caution[Only approved terms are used in translation]
-Uploaded terms start as **candidates**, and translation uses only **approved** terms. If the file is your own reviewed glossary, pass `--approve` so its terms take effect right away. Otherwise approve them later with [`glossary approve`](#glossary-approve) or on the glossary page in the platform.
+:::note[Pushed terms are approved]
+Translation uses only **approved** terms. `glossary push` approves the file's terms, the same as importing a file on the glossary page in the platform, so the glossary takes effect right away. To review the terms first, pass `--no-approve`: they stay **candidates** until you approve them with [`glossary approve`](#glossary-approve) or on the glossary page.
 :::
 
 ### File Format
@@ -355,7 +355,7 @@ algebras glossary push <file> (--name <name> | --glossary-id <id>) [options]
 
 - `--name <name>` - Create a new glossary with this name
 - `--glossary-id <id>` - Add the file's terms to this existing glossary. Rows the glossary already has (same term in every language of the row) are skipped, so pushing the same file again adds nothing twice; languages of the file the glossary doesn't have are added to it
-- `--approve` / `--no-approve` - Approve the file's terms after upload, or keep them as candidates. With `--glossary-id`, `--approve` also approves the candidates the glossary already had for the file's rows. Without either flag the command asks in a terminal; without a terminal (CI) the terms stay candidates
+- `--no-approve` - Keep the file's terms as candidates instead of approving them (default: `--approve`). With `--glossary-id`, approving also covers the candidates the glossary already had for the file's rows
 - `--batch-size <number>` - Number of terms to upload per request (default: 100)
 - `--debug` - Log all requests before sending
 - `--rows-ids <ids>` - Comma-separated list of row numbers or record IDs to include (upload a subset)
@@ -366,17 +366,17 @@ Terms are approved up to 500 per request.
 ### Examples
 
 ```bash
-# Create a glossary from your reviewed file and approve its terms
-algebras glossary push terms.csv --name "Product Glossary" --approve
+# Create a glossary from your file (its terms are approved)
+algebras glossary push terms.csv --name "Product Glossary"
 
-# Add new terms to an existing glossary and approve them
-algebras glossary push new-terms.csv --glossary-id <glossary-id> --approve
+# Add new terms to an existing glossary
+algebras glossary push new-terms.csv --glossary-id <glossary-id>
 
 # Add terms as candidates, to review in the platform first
 algebras glossary push new-terms.csv --glossary-id <glossary-id> --no-approve
 
 # Upload only specific rows
-algebras glossary push terms.xlsx --name "Product Glossary" --rows-ids "1,2,5" --approve
+algebras glossary push terms.xlsx --name "Product Glossary" --rows-ids "1,2,5"
 
 # Use the glossary in translation
 algebras translate --glossary-id <glossary-id>
