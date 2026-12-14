@@ -168,8 +168,9 @@ Upload and maintain translation glossaries from CSV or XLSX files for consistent
 
 **What you do:**
 1. Create a glossary CSV/XLSX with terms and translations
-2. Upload: `algebras glossary push terms.csv --name "Product Glossary"`
+2. Upload: `algebras glossary push terms.csv --name "Product Glossary"` (the terms are approved, so translation uses them)
 3. Use in translations: `algebras translate --glossary-id your-glossary-id`
+4. Add terms later: `algebras glossary push new-terms.csv --glossary-id your-glossary-id`
 
 **Why this helps:** Maintain consistency across large projects. Financial, medical, legal, and technical terms need precise translations that glossaries ensure.
 
