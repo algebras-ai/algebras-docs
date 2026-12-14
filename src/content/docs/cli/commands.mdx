@@ -20,7 +20,9 @@ The Algebras CLI provides several commands to manage your localization workflow.
 | `status` | Show project status and translation progress |
 | `healthcheck` | Validate translation quality (placeholders, formatting, tags) |
 | `configure` | Configure CLI settings |
-| `glossary push` | Upload glossary terms from a CSV/TSV/XLSX file |
+| `glossary push` | Upload glossary terms from a CSV/TSV/XLSX file, into a new or an existing glossary |
+| `glossary approve` | Approve glossary terms so translation uses them |
+| `glossary status` | Show how many of a glossary's terms are approved and how many are candidates |
 
 Every command accepts a global `-f`/`--config-file <path>` option (before the subcommand) to use a config file other than `.algebras.config`, e.g. `algebras -f .algebras-fr.config translate`.
 
@@ -322,7 +324,11 @@ algebras configure --normalize-strings true
 
 ## glossary push
 
-Upload glossary terms from a CSV, TSV, or XLSX file, creating a new glossary in the process.
+Upload glossary terms from a CSV, TSV, or XLSX file into a new glossary (`--name`) or an existing one (`--glossary-id`).
+
+:::caution[Only approved terms are used in translation]
+Uploaded terms start as **candidates**, and translation uses only **approved** terms. If the file is your own reviewed glossary, pass `--approve` so its terms take effect right away. Otherwise approve them later with [`glossary approve`](#glossary-approve) or on the glossary page in the platform.
+:::
 
 ### File Format
 
@@ -342,29 +348,63 @@ Record ID,en,fr,de
 ### Usage
 
 ```bash
-algebras glossary push <file> --name <name> [options]
+algebras glossary push <file> (--name <name> | --glossary-id <id>) [options]
 ```
 
 ### Options
 
-- `--name <name>` - Name of the glossary to create (required)
+- `--name <name>` - Create a new glossary with this name
+- `--glossary-id <id>` - Add the file's terms to this existing glossary. Rows the glossary already has (same term in every language of the row) are skipped, so pushing the same file again adds nothing twice; languages of the file the glossary doesn't have are added to it
+- `--approve` / `--no-approve` - Approve the file's terms after upload, or keep them as candidates. With `--glossary-id`, `--approve` also approves the candidates the glossary already had for the file's rows. Without either flag the command asks in a terminal; without a terminal (CI) the terms stay candidates
 - `--batch-size <number>` - Number of terms to upload per request (default: 100)
 - `--debug` - Log all requests before sending
 - `--rows-ids <ids>` - Comma-separated list of row numbers or record IDs to include (upload a subset)
 - `--max-length <number>` - Maximum allowed term length; longer terms are skipped (default: 255)
 
+Terms are approved one request at a time within the API rate limit (60 write requests per minute on the base plan, shared with translation requests), so approving a large glossary takes a few minutes.
+
 ### Examples
 
 ```bash
-# Upload a full glossary
-algebras glossary push terms.csv --name "Product Glossary"
+# Create a glossary from your reviewed file and approve its terms
+algebras glossary push terms.csv --name "Product Glossary" --approve
+
+# Add new terms to an existing glossary and approve them
+algebras glossary push new-terms.csv --glossary-id <glossary-id> --approve
+
+# Add terms as candidates, to review in the platform first
+algebras glossary push new-terms.csv --glossary-id <glossary-id> --no-approve
 
 # Upload only specific rows
-algebras glossary push terms.xlsx --name "Product Glossary" --rows-ids "1,2,5"
+algebras glossary push terms.xlsx --name "Product Glossary" --rows-ids "1,2,5" --approve
 
-# Use the resulting glossary in translation
-algebras translate --glossary-id <glossary-id-from-output>
+# Use the glossary in translation
+algebras translate --glossary-id <glossary-id>
 ```
+
+## glossary approve
+
+Approve glossary terms so translation uses them. Approve only terms you have reviewed.
+
+```bash
+# Approve every candidate term of a glossary
+algebras glossary approve <glossary-id> --all
+
+# Approve specific terms
+algebras glossary approve <glossary-id> --term-id <term-id> --term-id <term-id>
+```
+
+Terms marked "not a term" are left as they are. If some terms can't be approved, the command lists them and exits with code 1; run it again to retry the remaining candidates.
+
+## glossary status
+
+Show a glossary's languages and how many of its terms are approved (used in translation), candidates (not used until approved) and not terms.
+
+```bash
+algebras glossary status <glossary-id>
+```
+
+`algebras translate` runs the same check before translating with a glossary: it warns when the glossary has no approved terms and says how many candidates are left out.
 
 ## Environment Variables
 

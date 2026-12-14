@@ -67,6 +67,16 @@ To extract terms through the API, see [Terms Extraction](/api/glossaries/terms-e
 - **Bulk import**: Import terms via CSV for large glossaries.
 - **Export**: Download your glossary as CSV for backup or migration.
 
+## Approving Terms
+
+Only **approved** terms are used in translation. Each term has a review status:
+
+- **Approved**: used in translation. Terms you add on the glossary page or import from a CSV in the platform are approved right away.
+- **Candidate**: proposed, not used yet. Terms created through the [API](/api/glossaries/glossary-terms/), the [CLI](/cli/commands/#glossary-push) without `--approve`, or the translation agent start as candidates.
+- **Not a term**: rejected, never used.
+
+Review candidates on the glossary page and approve or reject each one. From the CLI, `algebras glossary approve <glossary-id> --all` approves every candidate.
+
 ## Letter Case Matching
 
 Glossary QA (the [term counter](/api/glossaries/term-counter/)) checks whether a text or a translation uses your glossary terms. Capitalization matters for some terms and not for others: "IT" (information technology) isn't the pronoun "it", and "mW" (milliwatt) isn't "MW" (megawatt), but "Email" at the start of a sentence is still "email". The **Letter case** column tells glossary QA which is which.

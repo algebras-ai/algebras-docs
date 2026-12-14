@@ -6,7 +6,17 @@ sidebar:
 ---
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-Terms live inside a [glossary](/api/glossaries/glossaries/) and carry per-language definitions. A term with a definition in the source and target language of a translation request is eligible to be applied when that glossary is linked via `glossaryId`.
+Terms live inside a [glossary](/api/glossaries/glossaries/) and carry per-language definitions. An **approved** term with a definition in the source and target language of a translation request is applied when that glossary is linked via `glossaryId`.
+
+Each term has a review status that covers all its languages:
+
+- `candidate` - proposed, not used in translation yet. Terms created through the API ([Create Term](#create-term), [Bulk](#create-multiple-terms-bulk)) start here.
+- `approved` - used in translation and by the [term counter](/api/glossaries/term-counter/).
+- `not_a_term` - rejected, never used.
+
+<Aside type="caution" title="Approve terms before translating">
+A glossary whose terms are all candidates has no effect on translation. After creating terms through the API, approve the ones you have reviewed with [Set Term Status](#set-term-status), or on the glossary page in the platform.
+</Aside>
 
 Each definition also has a `caseSensitivity` setting (`auto`, `capitals`, `exact` or `ignore`) that controls how the [term counter](/api/glossaries/term-counter/) treats letter case when it looks for that entry in a text. See [Letter Case Matching](/api/glossaries/term-counter/#letter-case-matching).
 
@@ -26,6 +36,7 @@ Retrieves a paginated list of all terms for a specific glossary.
 |---|---|---|---|
 | `page` | integer | no | Page number (default `1`) |
 | `limit` | integer | no | Items per page, 1-100 (default `50`) |
+| `status` | string | no | Only terms with this review status: `candidate`, `approved` or `not_a_term`. Repeat the parameter or pass a comma list for several. `pagination.total` is the filtered count |
 
 ### Response
 
@@ -150,7 +161,7 @@ func main() {
 
 ## Create Term
 
-Creates a single term with definitions for one or more languages. All definitions belong to the same term.
+Creates a single term with definitions for one or more languages. All definitions belong to the same term. The term starts as a `candidate`; approve it with [Set Term Status](#set-term-status).
 
 **Endpoint:** <a href="https://platform.algebras.ai/api/v1#/Glossaries/post_translation_glossaries__id__terms" target="_blank" rel="noopener noreferrer"><code>POST /translation/glossaries/\{id\}/terms</code></a>
 
@@ -316,7 +327,7 @@ func main() {
 
 ## Create Multiple Terms (Bulk)
 
-Creates multiple terms in one request, each with its own definitions.
+Creates multiple terms in one request, each with its own definitions. The terms start as `candidate`s; approve them with [Set Term Status](#set-term-status).
 
 **Endpoint:** <a href="https://platform.algebras.ai/api/v1#/Glossaries/post_translation_glossaries__id__terms_bulk" target="_blank" rel="noopener noreferrer"><code>POST /translation/glossaries/\{id\}/terms/bulk</code></a>
 
@@ -610,7 +621,7 @@ func main() {
 
 ## Update Term
 
-Updates a term's definitions.
+Updates a term's definitions. Changing an approved term's texts, gender or variants moves it back to `candidate`; approve it again with [Set Term Status](#set-term-status).
 
 **Endpoint:** <a href="https://platform.algebras.ai/api/v1#/Glossaries/put_translation_glossaries__id__terms__termId_" target="_blank" rel="noopener noreferrer"><code>PUT /translation/glossaries/\{id\}/terms/\{termId\}</code></a>
 
@@ -756,6 +767,71 @@ func main() {
     body, _ := io.ReadAll(resp.Body)
     fmt.Println(string(body))
 }
+```
+</TabItem>
+</Tabs>
+
+## Set Term Status
+
+Sets a term's review status. This is the only way to change it. Only approved terms are used in translation; approve only terms a person has reviewed. Approving records the API key and the time.
+
+**Endpoint:** <a href="https://platform.algebras.ai/api/v1#/Glossaries/put_translation_glossaries__id__terms__termId__status" target="_blank" rel="noopener noreferrer"><code>PUT /translation/glossaries/\{id\}/terms/\{termId\}/status</code></a>
+
+### Path Parameters
+
+- `id`: The glossary ID
+- `termId`: The term ID
+
+### Request Body
+
+Sent as JSON.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `status` | string | yes | `approved`, `candidate` or `not_a_term` |
+
+### Response
+
+**Success Response (200)**: the term with its new `status`.
+
+To approve every candidate of a glossary, list them with [List Terms](#list-terms) (`status=candidate`) and set each one. Status changes count toward the API rate limit for write requests, shared with translation requests. The [CLI](/cli/commands/#glossary-approve) does this with `algebras glossary approve <glossary-id> --all`.
+
+### Example Request
+
+<Tabs syncKey="lang">
+<TabItem label="bash">
+```bash
+curl -X PUT "https://platform.algebras.ai/api/v1/translation/glossaries/cmglossary123/terms/cmterm123/status" \
+     -H "X-Api-Key: your_api_key_here" \
+     -H "Content-Type: application/json" \
+     -d '{"status": "approved"}'
+```
+</TabItem>
+<TabItem label="python">
+```python
+import requests
+
+base = "https://platform.algebras.ai/api/v1/translation/glossaries"
+glossary_id = "cmglossary123"
+headers = {"X-Api-Key": "your_api_key_here"}
+
+# Approve every candidate term. Always read page 1: approved terms leave the list.
+while True:
+    response = requests.get(
+        f"{base}/{glossary_id}/terms",
+        headers=headers,
+        params={"status": "candidate", "limit": 100, "page": 1},
+    )
+    response.raise_for_status()
+    terms = response.json()["data"]
+    if not terms:
+        break
+    for term in terms:
+        requests.put(
+            f"{base}/{glossary_id}/terms/{term['id']}/status",
+            headers=headers,
+            json={"status": "approved"},
+        ).raise_for_status()
 ```
 </TabItem>
 </Tabs>
