@@ -361,7 +361,7 @@ algebras glossary push <file> (--name <name> | --glossary-id <id>) [options]
 - `--rows-ids <ids>` - Comma-separated list of row numbers or record IDs to include (upload a subset)
 - `--max-length <number>` - Maximum allowed term length; longer terms are skipped (default: 255)
 
-Terms are approved one request at a time within the API rate limit (60 write requests per minute on the base plan, shared with translation requests), so approving a large glossary takes a few minutes.
+Terms are approved up to 500 per request.
 
 ### Examples
 

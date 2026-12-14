@@ -794,17 +794,67 @@ Sent as JSON.
 
 **Success Response (200)**: the term with its new `status`.
 
-To approve every candidate of a glossary, list them with [List Terms](#list-terms) (`status=candidate`) and set each one. Status changes count toward the API rate limit for write requests, shared with translation requests. The [CLI](/cli/commands/#glossary-approve) does this with `algebras glossary approve <glossary-id> --all`.
+To change many terms at once, use [Set Status of Multiple Terms](#set-status-of-multiple-terms).
+
+### Example Request
+
+```bash
+curl -X PUT "https://platform.algebras.ai/api/v1/translation/glossaries/cmglossary123/terms/cmterm123/status" \
+     -H "X-Api-Key: your_api_key_here" \
+     -H "Content-Type: application/json" \
+     -d '{"status": "approved"}'
+```
+
+## Set Status of Multiple Terms
+
+Sets the review status of up to 500 terms of a glossary in one request, with the same rules as [Set Term Status](#set-term-status). A term that is already approved keeps its first approval.
+
+**Endpoint:** <a href="https://platform.algebras.ai/api/v1#/Glossaries/put_translation_glossaries__id__terms_status" target="_blank" rel="noopener noreferrer"><code>PUT /translation/glossaries/\{id\}/terms/status</code></a>
+
+### Path Parameters
+
+- `id`: The glossary ID
+
+### Request Body
+
+Sent as JSON.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `status` | string | yes | `approved`, `candidate` or `not_a_term` |
+| `termIds` | array of strings | yes | IDs of the glossary's terms, 1-500 per request |
+
+### Response
+
+**Success Response (200)**
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2025-01-12T22:31:48.856Z",
+  "data": {
+    "updated": 498,
+    "unchanged": 1,
+    "notFound": ["cmterm999"]
+  }
+}
+```
+
+- `updated`: terms whose status changed
+- `unchanged`: terms that already had the status
+- `notFound`: requested IDs that aren't terms of this glossary; the other terms still change
+
+To approve every candidate of a glossary, list them with [List Terms](#list-terms) (`status=candidate`) and send their IDs, 500 at a time. The [CLI](/cli/commands/#glossary-approve) does this with `algebras glossary approve <glossary-id> --all`.
 
 ### Example Request
 
 <Tabs syncKey="lang">
 <TabItem label="bash">
 ```bash
-curl -X PUT "https://platform.algebras.ai/api/v1/translation/glossaries/cmglossary123/terms/cmterm123/status" \
+curl -X PUT "https://platform.algebras.ai/api/v1/translation/glossaries/cmglossary123/terms/status" \
      -H "X-Api-Key: your_api_key_here" \
      -H "Content-Type: application/json" \
-     -d '{"status": "approved"}'
+     -d '{"status": "approved", "termIds": ["cmterm123", "cmterm456"]}'
 ```
 </TabItem>
 <TabItem label="python">
@@ -815,23 +865,29 @@ base = "https://platform.algebras.ai/api/v1/translation/glossaries"
 glossary_id = "cmglossary123"
 headers = {"X-Api-Key": "your_api_key_here"}
 
-# Approve every candidate term. Always read page 1: approved terms leave the list.
+# Collect every candidate, then approve them 500 at a time.
+term_ids, page = [], 1
 while True:
     response = requests.get(
         f"{base}/{glossary_id}/terms",
         headers=headers,
-        params={"status": "candidate", "limit": 100, "page": 1},
+        params={"status": "candidate", "limit": 100, "page": page},
     )
     response.raise_for_status()
-    terms = response.json()["data"]
-    if not terms:
+    body = response.json()
+    term_ids += [term["id"] for term in body["data"]]
+    if page >= body["pagination"]["totalPages"]:
         break
-    for term in terms:
-        requests.put(
-            f"{base}/{glossary_id}/terms/{term['id']}/status",
-            headers=headers,
-            json={"status": "approved"},
-        ).raise_for_status()
+    page += 1
+
+for start in range(0, len(term_ids), 500):
+    response = requests.put(
+        f"{base}/{glossary_id}/terms/status",
+        headers=headers,
+        json={"status": "approved", "termIds": term_ids[start:start + 500]},
+    )
+    response.raise_for_status()
+    print(response.json()["data"])
 ```
 </TabItem>
 </Tabs>
