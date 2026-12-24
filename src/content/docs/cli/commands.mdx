@@ -28,7 +28,7 @@ Every command accepts a global `-f`/`--config-file <path>` option (before the su
 
 ## init
 
-Initialize or regenerate your Algebras configuration.
+Create your Algebras configuration, or check an existing one for missing source files.
 
 ### Usage
 
@@ -38,7 +38,7 @@ algebras init [options]
 
 ### Options
 
-- `--force` - Force initialization even if a config file already exists
+- `--force` - Check an existing config file. If no source files are found with it, detected ones are added and the previous version is saved as `.algebras.config.bak`. Otherwise nothing changes, and detected files that aren't listed are shown
 - `--verbose` - Show detailed information about locale detection
 - `--provider <provider>` - Set the default provider (currently only `algebras-ai` is supported)
 
@@ -48,7 +48,7 @@ algebras init [options]
 # Initialize new project
 algebras init
 
-# Regenerate existing configuration
+# Check an existing configuration for missing source files
 algebras init --force
 
 # Initialize with verbose detection output
@@ -57,8 +57,9 @@ algebras init --verbose
 
 ### What it does
 
-- Auto-detects locale files in your project (common `src/locales`, `i18n`, `public/locales`, `messages`, etc. patterns) and infers languages from filenames/directories
+- Detects source files in common locations (`src/locales`, `locales`, `public/locales`, `src/i18n`, `i18n`, gettext, Android and iOS folders) and infers languages from file and folder names. Files in `messages` are used only to infer languages, so map them yourself
 - Creates a `.algebras.config` file with the detected languages and source file mappings
+- Doesn't create source files. If it finds none, it tells you how to add one (see [Source Files](/cli/configuration/#source-files))
 - Defaults to `algebras-ai` as the provider
 - Warns if `ALGEBRAS_API_KEY` is not set
 
@@ -66,15 +67,15 @@ Language selection is automatic, not interactive — `init` does not prompt you 
 
 ## add
 
-Add a single language to your project configuration.
+Add one or more languages to your project configuration.
 
 ### Usage
 
 ```bash
-algebras add <language>
+algebras add <language> [<language> ...]
 ```
 
-`add` takes exactly one language code per invocation — to add several languages, run it multiple times.
+Separate several language codes with spaces.
 
 ### Examples
 
@@ -83,8 +84,7 @@ algebras add <language>
 algebras add es
 
 # Add several languages
-algebras add fr
-algebras add de
+algebras add es fr de
 ```
 
 ### Supported Language Codes
@@ -155,6 +155,12 @@ algebras translate --force "common.title,common.subtitle"
 algebras translate --no-cache
 ```
 
+### Exit Codes
+
+- `0` - Everything was translated
+- `1` - A file failed, [no source files were found](/cli/troubleshooting/#no-source-files-found), or the run could not proceed
+- `2` - Completed, but some keys were left out. They are retried on the next run
+
 ## update
 
 Update existing translations based on source file changes.
@@ -190,6 +196,8 @@ algebras update --only-missing
 # UI-safe update
 algebras update --ui-safe
 ```
+
+`update` exits with code 1 if [no source files are found](/cli/troubleshooting/#no-source-files-found).
 
 ## ci
 
@@ -432,8 +440,7 @@ Note that `--verbose` is defined per-command (available on `init`, `translate`, 
 algebras init
 
 # 2. Add languages
-algebras add es
-algebras add fr
+algebras add es fr
 
 # 3. Translate files
 algebras translate
