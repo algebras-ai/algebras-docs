@@ -17,15 +17,18 @@ Run this command in your project root:
 algebras init
 ```
 
-This creates a `.algebras.config` file with default settings.
+This creates a `.algebras.config` file with default settings and the [source files](#source-files) it detects in your project. It doesn't create source files.
 
-### Force Regenerate Configuration
+### Update an Existing Configuration
 
-To regenerate your configuration with the latest format:
+To check an existing configuration for missing source files:
 
 ```bash
 algebras init --force
 ```
+
+- If the CLI finds no source files with your configuration, this adds the ones it detects. Your languages, settings and other mappings stay the same, and the previous version is saved as `.algebras.config.bak`.
+- Otherwise it changes nothing, and shows mappings for detected files that aren't listed yet, so you can add them yourself.
 
 ## Configuration File Structure
 
@@ -65,6 +68,10 @@ languages:
 ```
 
 ### Source Files
+
+A source file holds your app's original texts, usually in English. The CLI translates it into your other languages. It must exist before you translate.
+
+`algebras init` detects source files in common locations, such as `src/locales/en/common.json` or `public/locales/en/common.json`, and lists them here. Add files in other locations yourself.
 
 Map your source files to destination patterns using the `%algebras_locale_code%` placeholder:
 
@@ -199,13 +206,13 @@ api:
 
 ## Configuration Commands
 
-### Add a Language
+### Add Languages
 
 ```bash
-algebras add es
+algebras add es fr de
 ```
 
-`add` takes one language per invocation. There is no `algebras remove` command — remove a language by deleting its entry from `languages` in `.algebras.config`.
+`add` takes one or more language codes, separated by spaces. There is no `algebras remove` command — remove a language by deleting its entry from `languages` in `.algebras.config`.
 
 ### Configure Settings
 
@@ -244,8 +251,8 @@ source_files:
 
 ### Migration Steps
 
-1. Run `algebras init --force` to regenerate configuration
-2. Review and adjust the generated `source_files` mappings
+1. Run `algebras init --force`. It shows `source_files` mappings for the files it detects, and adds them if your current configuration finds none
+2. Add the mappings you need to `.algebras.config` and adjust them
 3. Remove any `path_rules` entries from your configuration
 
 ## Troubleshooting Configuration
@@ -261,9 +268,11 @@ source_files:
 ### "No source files found"
 
 **Solutions:**
-1. Configure source files in `.algebras.config`
-2. Run `algebras init --force` to regenerate configuration
-3. Check file paths are correct and files exist
+1. If you have no source file yet, create one, for example `src/locales/en/common.json`. `algebras init` doesn't create it
+2. If your source file is somewhere else, map it under [`source_files`](#source-files) in `.algebras.config`
+3. If the message lists files that do not exist, create them or correct their paths
+
+See [Troubleshooting](/cli/troubleshooting/#no-source-files-found) for details.
 
 ### Configuration Validation Errors
 

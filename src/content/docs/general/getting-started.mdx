@@ -13,6 +13,7 @@ Before you begin, you'll need:
 
 1. **An Algebras account** - [Sign up here](https://platform.algebras.ai/)
 2. **An API key** - [Create one here](https://platform.algebras.ai/api-keys)
+3. **A source file** (CLI only) - The file that holds your app's original texts, usually in English. The CLI translates it into other languages. It must exist before you translate: `algebras init` doesn't create it. If you don't have one yet, you'll create an example in [Step 2](#step-2-create-a-source-file). You don't need one for the API.
 
 :::tip
 Keep your API key secure! Never commit it to version control or share it publicly.
@@ -87,37 +88,68 @@ algebras --version
 Don't install with plain `pip install` on Debian/Ubuntu, Arch or with Homebrew Python. Those systems block it with `error: externally-managed-environment`. To use a virtual environment instead of pipx, see [Installation](/cli/installation/#method-2-using-a-virtual-environment).
 :::
 
-### Step 2: Initialize Your Project
+### Step 2: Create a Source File
+
+Run this and the following steps in your project folder. If your app already has a source file, skip to [Step 3](#step-3-initialize-your-project).
+
+Otherwise, create an example, `src/locales/en/common.json`, with two texts to translate:
+
+<Tabs syncKey="os">
+<TabItem label="Linux/macOS">
+```bash
+mkdir -p src/locales/en
+echo '{"greeting": "Hello", "farewell": "Goodbye"}' > src/locales/en/common.json
+```
+</TabItem>
+<TabItem label="Windows">
+```powershell
+New-Item -ItemType Directory -Force src/locales/en
+'{"greeting": "Hello", "farewell": "Goodbye"}' | Set-Content -Encoding ascii src/locales/en/common.json
+```
+</TabItem>
+</Tabs>
+
+### Step 3: Initialize Your Project
 
 ```bash
 algebras init
 ```
 
-This creates a `.algebras.config` file in your project root.
+This creates a `.algebras.config` file in your project root and lists the source files it found under `source_files`.
 
-### Step 3: Set Your API Key
+:::note
+`init` detects source files in common locations, such as `src/locales/en/common.json`. If yours isn't listed in `.algebras.config`, add it under `source_files` yourself. See [Source Files](/cli/configuration/#source-files).
+:::
+
+### Step 4: Set Your API Key
 
 ```bash
 export ALGEBRAS_API_KEY=your_api_key_here
 ```
 
-### Step 4: Add Languages
+On Windows, use the command for your shell from [Set Your API Key](/cli/installation/#step-3-set-your-api-key).
+
+### Step 5: Add Languages
 
 ```bash
 algebras add es fr de
 ```
 
-### Step 5: Translate Your Files
+### Step 6: Translate Your Files
 
 ```bash
 algebras translate
 ```
 
-🎉 **Success!** Your files are now translated. Check the generated language directories.
+The output includes a line for each translated file:
 
-:::note
-The CLI automatically detects your source files and creates translations in the appropriate directories based on your configuration.
-:::
+```
+✓ Saved to src/locales/es/common.json
+✓ Saved to src/locales/fr/common.json
+✓ Saved to src/locales/de/common.json
+```
+
+🎉 **Success!** Your translations are next to the source file, in one folder per language. If you see "No source files found" instead, see [Common Issues](#no-source-files-found-for-language-en).
 
 ## Path 2: API Quick Start (2 minutes)
 
@@ -180,6 +212,9 @@ Now that you have the basics working, explore these advanced features:
 
 ### "Language 'xx' is not configured"
 **Solution:** Add the language: `algebras add xx`
+
+### "No source files found for language 'en'"
+**Solution:** The CLI has nothing to translate yet. Create a source file as shown in [Step 2](#step-2-create-a-source-file), or map your existing one under `source_files` in `.algebras.config`, then run `algebras translate` again. See [Troubleshooting](/cli/troubleshooting/#no-source-files-found) for details.
 
 ### "401 Unauthorized" API error
 **Solution:** Check that your API key is correct and properly set in the `X-Api-Key` header.
